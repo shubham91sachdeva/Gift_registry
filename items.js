@@ -1,4 +1,5 @@
-/* Registry catalogue. Edit this file, then run: python3 tools/make_script.py
+/* Starting catalogue. It seeds the sheet on first use; after that, edit items inside the app (log in as a parent).
+   To change the starting list, edit this file then run: python3 tools/make_script.py
    price: 1 = under Rs 1,000 | 2 = Rs 1,000-3,000 | 3 = Rs 3,000-10,000 | 4 = over Rs 10,000 (approximate)
    qty:   how many are needed in total (twins, so many items are x2)
    need:  "must" or "nice"
