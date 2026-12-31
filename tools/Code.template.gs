@@ -19,6 +19,7 @@ const CLAIM_HEADER = ["Claim ID", "Time", "Item ID", "Item", "Qty", "Giver", "Em
 const GUEST_HEADER = ["First seen", "Name", "Email", "Phone", "Last login"];
 const GUEST_TOKEN_DAYS = 60, ADMIN_TOKEN_DAYS = 7;
 const OTP_MINUTES = 10;
+const API_VERSION = 2;
 
 /* ------------------------------------------------------------------ entry points */
 
@@ -156,7 +157,7 @@ function countsFor_(items, claims) {
 
 function stateResponse_() {
   const items = readItems_(false);
-  return { ok: true, items: items.map(publicItem_), phases: PHASES, counts: countsFor_(items, readClaims_()) };
+  return { ok: true, version: API_VERSION, items: items.map(publicItem_), phases: PHASES, counts: countsFor_(items, readClaims_()) };
 }
 
 /* ------------------------------------------------------------------ people, codes and tokens */
@@ -488,6 +489,17 @@ function adminClaims_(p) {
 
 function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+/**
+ * Run this once from the Apps Script editor (select "authorize" and press Run) after pasting the code.
+ * It makes Google ask for the permissions the web app needs: the sheet, and sending login-code emails.
+ */
+function authorize() {
+  SpreadsheetApp.getActiveSpreadsheet().getName();
+  const left = MailApp.getRemainingDailyQuota();
+  itemsSheet_(); claimsSheet_();
+  console.log("Authorized. Emails left today: " + left + ". Admins: " + adminEmails_().join(", "));
 }
 
 function onOpen() {

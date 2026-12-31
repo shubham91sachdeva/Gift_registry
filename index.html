@@ -71,7 +71,7 @@ button,input,textarea,select{font:inherit;color:inherit}
       <small id="progText">Loading the list</small>
     </div>
     <div class="banner" id="noApiBanner" hidden>Claiming opens soon. You can already browse the list.</div>
-    <div class="banner err" id="loadError" hidden>We could not load the latest list, so gifting is paused to avoid duplicates. <button type="button" id="retry">Try again</button></div>
+    <div class="banner err" id="loadError" hidden><span id="loadErrorText">We could not load the latest list, so gifting is paused to avoid duplicates.</span> <button type="button" id="retry">Try again</button></div>
   </div>
 </header>
 
@@ -362,16 +362,27 @@ footer .wrap{display:grid;gap:.4rem}
     if(res.claims && !res.adminList) me.claims = res.claims;
     renderAccount(); buildChips(); render();
   }
+  var OUTDATED = "The registry's backend is out of date. Whoever set it up needs to paste the latest apps-script/Code.gs into Apps Script and deploy it as a new version (see the README).";
+  var UNREACHABLE = "We could not reach the registry. Check your connection. If this keeps happening, the web app may not be deployed with access set to Anyone.";
+  function whyBad(res){
+    if(res && res.message) return res.message;
+    if(res && (res.error==="unknown_action" || (res.ok && !res.items && !res.profile))) return OUTDATED;
+    return "That did not work. Please try again.";
+  }
   function fetchState(){
     if(NOAPI){ loaded = false; return Promise.resolve(); }
     return fetch(API + (API.indexOf("?")>-1?"&":"?") + "action=state&t=" + Date.now())
       .then(function(r){ return r.json(); })
       .then(function(j){
-        if(!j || !j.ok) throw new Error("bad response");
+        if(!j || !j.ok || !j.items){ var e = new Error("bad response"); e.res = j; throw e; }
         items = j.items; phases = j.phases; counts = j.counts || {};
         loaded = true; $("loadError").hidden = true;
       })
-      .catch(function(){ loaded = false; $("loadError").hidden = false; });
+      .catch(function(err){
+        loaded = false;
+        $("loadErrorText").textContent = (err && err.res) ? whyBad(err.res) + " Gifting is paused to avoid duplicates." : UNREACHABLE + " Gifting is paused to avoid duplicates.";
+        $("loadError").hidden = false;
+      });
   }
   function refresh(){ return fetchState().then(function(){ buildChips(); render(); renderAccount(); }); }
 
@@ -532,8 +543,8 @@ footer .wrap{display:grid;gap:.4rem}
         pendingLogin = w; $("lgCodeTo").textContent = res.email; $("lgCode").value = ""; $("lgCodeMsg").hidden = true;
         $("lgFormView").hidden = true; $("lgCodeView").hidden = false; $("lgCode").focus();
       }else if(res && res.ok){ finishLogin(res); }
-      else show($("lgMsg"), (res && res.message) || "That did not work. Please try again.");
-    }).catch(function(){ $("lgSubmit").disabled = false; show($("lgMsg"),"We could not reach the registry. Check your connection and try again."); });
+      else show($("lgMsg"), whyBad(res));
+    }).catch(function(){ $("lgSubmit").disabled = false; show($("lgMsg"), UNREACHABLE); });
   });
   $("lgCodeForm").addEventListener("submit", function(e){
     e.preventDefault();
@@ -543,8 +554,8 @@ footer .wrap{display:grid;gap:.4rem}
     api("verify", Object.assign({code:code}, pendingLogin)).then(function(res){
       $("lgVerify").disabled = false;
       if(res && res.ok){ pendingLogin = null; finishLogin(res); }
-      else show($("lgCodeMsg"), (res && res.message) || "That did not work. Please try again.");
-    }).catch(function(){ $("lgVerify").disabled = false; show($("lgCodeMsg"),"We could not reach the registry. Please try again."); });
+      else show($("lgCodeMsg"), whyBad(res));
+    }).catch(function(){ $("lgVerify").disabled = false; show($("lgCodeMsg"), UNREACHABLE); });
   });
   $("lgBack").addEventListener("click", function(){ $("lgCodeView").hidden = true; $("lgFormView").hidden = false; });
   $("lgResend").addEventListener("click", function(){
@@ -599,11 +610,11 @@ footer .wrap{display:grid;gap:.4rem}
       }else if(res && res.error==="auth"){
         close(dlg); pendingItem = it; openLogin(res.message);
       }else{
-        show($("formMsg"), (res && res.message) || "That did not go through. Please try again.");
+        show($("formMsg"), whyBad(res));
         btn.disabled = false; btn.textContent = "Claim this gift";
       }
     }).catch(function(){
-      show($("formMsg"),"We could not reach the registry. Check your connection and try again.");
+      show($("formMsg"), UNREACHABLE);
       btn.disabled = false; btn.textContent = "Claim this gift";
     });
   });

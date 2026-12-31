@@ -69,3 +69,13 @@ Open http://localhost:8787. It runs the real `Code.gs` against a fake in-memory 
 - The repository is public, so the page, the item list and the Apps Script URL are public. Names, emails and mobile numbers live only in your Google Sheet.
 - Typed text is trimmed and protected against spreadsheet formulas before it is saved.
 - Login codes expire after 10 minutes, work once, allow 5 attempts, and are limited to 3 requests per 10 minutes per email.
+
+## Troubleshooting
+
+| What you see on the page | What it means | Fix |
+|---|---|---|
+| "The registry's backend is out of date" | The deployed web app is still an older `Code.gs`. | Paste the latest `apps-script/Code.gs`, then Deploy > Manage deployments > Edit > Version: New version > Deploy. The URL stays the same. |
+| "We could not reach the registry" | The page cannot reach the script: no internet, or the web app is not set to "Anyone". | Redeploy with Execute as: Me and Who has access: Anyone. |
+| No login code email arrives | The script has not been authorized to send mail, or `ADMIN_EMAILS` is not set. | In the Apps Script editor pick `authorize` in the function menu and press Run, approve, then redeploy as a new version. Check Project Settings > Script Properties. |
+
+To check the deployed version, open the `/exec` URL in a browser. A current deployment returns JSON that contains `"version":2`.
